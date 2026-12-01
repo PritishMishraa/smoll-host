@@ -4,6 +4,7 @@ import { Button } from "@nextui-org/button";
 import { Link } from "@nextui-org/link";
 import React from "react";
 import { toast } from "sonner";
+import clsx from "clsx";
 
 import {
 	deleteDomain,
@@ -13,13 +14,12 @@ import { FileUploader } from "@/components/file-uploader";
 import { getPublicDomainUrl, siteConfig } from "@/config/site";
 import { authClient } from "@/lib/auth-client";
 
-import { motion } from "framer-motion";
-
 type HostedDomain = Awaited<ReturnType<typeof listDomains>>[number];
 
 interface DomainDashboardProps {
 	refreshKey: number;
 	onCreateSite: () => void;
+	onCountChange?: (count: number) => void;
 }
 
 const focusableSelector = [
@@ -31,7 +31,11 @@ const focusableSelector = [
 	'[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardProps) {
+export function DomainDashboard({
+	refreshKey,
+	onCreateSite,
+	onCountChange,
+}: DomainDashboardProps) {
 	const { data: session, isPending } = authClient.useSession();
 	const [domains, setDomains] = React.useState<HostedDomain[]>([]);
 	const [loading, setLoading] = React.useState(false);
@@ -48,18 +52,21 @@ export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardPro
 	const refreshDomains = React.useCallback(async () => {
 		if (!session?.user) {
 			setDomains([]);
+			onCountChange?.(0);
 			return;
 		}
 
 		setLoading(true);
 		try {
-			setDomains(await listDomains());
+			const nextDomains = await listDomains();
+			setDomains(nextDomains);
+			onCountChange?.(nextDomains.length);
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Failed to load domains");
+			toast.error(error instanceof Error ? error.message : "Failed to load sites");
 		} finally {
 			setLoading(false);
 		}
-	}, [session?.user]);
+	}, [onCountChange, session?.user]);
 
 	React.useEffect(() => {
 		refreshDomains();
@@ -203,9 +210,9 @@ export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardPro
 
 			await refreshDomains();
 			closeDialog();
-			toast.success("Domain deleted");
+			toast.success("Site deleted");
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Failed to delete domain");
+			toast.error(error instanceof Error ? error.message : "Failed to delete site");
 		} finally {
 			setDeleting(false);
 		}
@@ -215,32 +222,21 @@ export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardPro
 		return null;
 	}
 
-	return (
-		<section className="mt-10 w-full">
-			<div className="mb-4 flex items-end justify-between gap-3">
-				<div>
-					<p className="text-xs font-medium uppercase tracking-widest text-default-500">
-						Your sites
-					</p>
-					<h2 className="text-xl font-semibold text-foreground">
-						Domains
-					</h2>
-				</div>
-				<Button size="sm" variant="flat" onPress={refreshDomains} isLoading={loading}>
-					Refresh
-				</Button>
+	if (loading && domains.length === 0) {
+		return (
+			<div className="flex h-48 items-center justify-center text-xs text-default-400">
+				Loading sites…
 			</div>
+		);
+	}
 
+	return (
+		<>
 			{domains.length === 0 ? (
-				<motion.div
-					className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-default-200 bg-default-50/40 px-6 py-12 text-center"
-					initial={{ opacity: 0, y: 8 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.3 }}
-				>
-					<div className="flex h-12 w-12 items-center justify-center rounded-full bg-default-100 text-default-500">
+				<div className="flex h-full min-h-[14rem] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-default-200 px-6 py-10 text-center">
+					<div className="flex size-10 items-center justify-center rounded-full bg-default-100 text-default-500">
 						<svg
-							className="h-6 w-6"
+							className="size-5"
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"
@@ -254,97 +250,107 @@ export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardPro
 						</svg>
 					</div>
 					<div>
-						<p className="text-base font-medium text-foreground">No sites yet</p>
-						<p className="mt-1 max-w-xs text-sm text-default-500">
-							Claim a subdomain and upload an HTML file to get started.
+						<p className="text-sm font-medium text-foreground">No sites yet</p>
+						<p className="mt-0.5 max-w-xs text-xs text-default-500">
+							Claim a subdomain on the left to publish your first HTML page.
 						</p>
 					</div>
 					<Button
 						size="sm"
-						color="secondary"
 						variant="flat"
+						className="mt-1 rounded-lg text-xs font-medium active:scale-[0.96]"
 						onPress={onCreateSite}
 					>
-						Create your first site
+						Claim a subdomain
 					</Button>
-				</motion.div>
+				</div>
 			) : (
-				<div className="grid gap-3">
-					{domains.map((hostedDomain) => (
-						<div
-							key={hostedDomain.id}
-							className="flex flex-col gap-3 rounded-xl border border-default-200 bg-default-50/40 p-4 sm:flex-row sm:items-center sm:justify-between"
-						>
-							<div className="min-w-0">
-								<Link
-									isExternal
-									className="block truncate text-base font-medium text-foreground"
-									href={getPublicDomainUrl(hostedDomain.name)}
-								>
-									{hostedDomain.name}.{siteConfig.publicHost}
-								</Link>
-								<p className="mt-1 text-xs text-default-500">
-									{hostedDomain.publishedAt
-										? `Published ${formatDate(hostedDomain.publishedAt)}`
-										: "No HTML file uploaded yet"}
-								</p>
+				<div className="space-y-2">
+					{domains.map((hostedDomain) => {
+						const isLive = Boolean(hostedDomain.publishedAt);
+						return (
+							<div
+								key={hostedDomain.id}
+								className="surface-subtle flex flex-col gap-3 rounded-xl px-3.5 py-3 transition-colors hover:bg-content2 sm:flex-row sm:items-center sm:justify-between"
+							>
+								<div className="min-w-0">
+									<div className="flex items-center gap-2">
+										<span
+											className={clsx(
+												"size-2 shrink-0 rounded-full",
+												isLive ? "bg-success" : "bg-default-300"
+											)}
+											title={isLive ? "Live" : "No file uploaded"}
+										/>
+										<Link
+											isExternal
+											className="truncate font-mono text-sm font-medium text-foreground hover:underline"
+											href={getPublicDomainUrl(hostedDomain.name)}
+										>
+											{hostedDomain.name}.{siteConfig.publicHost}
+										</Link>
+									</div>
+									<p className="mt-0.5 pl-4 text-xs text-default-400 tabular-nums">
+										{hostedDomain.publishedAt
+											? `Published ${formatDate(hostedDomain.publishedAt)}`
+											: "No HTML uploaded yet"}
+									</p>
+								</div>
+
+								<div className="flex shrink-0 items-center gap-1.5 pl-4 sm:pl-0">
+									<Button
+										as={Link}
+										href={`/api/domains/${hostedDomain.name}/download`}
+										isDisabled={!hostedDomain.publishedAt}
+										size="sm"
+										variant="light"
+										className="h-8 rounded-lg px-2.5 text-xs text-default-600 hover:text-foreground active:scale-[0.96]"
+									>
+										Download
+									</Button>
+									<Button
+										size="sm"
+										variant="flat"
+										className="h-8 rounded-lg px-2.5 text-xs font-medium active:scale-[0.96]"
+										onPress={() => openUpload(hostedDomain)}
+									>
+										Replace
+									</Button>
+									<Button
+										color="danger"
+										size="sm"
+										variant="light"
+										className="h-8 rounded-lg px-2.5 text-xs font-medium active:scale-[0.96]"
+										onPress={() => openDelete(hostedDomain)}
+									>
+										Delete
+									</Button>
+								</div>
 							</div>
-							<div className="flex shrink-0 flex-wrap gap-2">
-								<Button
-									as={Link}
-									href={getPublicDomainUrl(hostedDomain.name)}
-									isExternal
-									size="sm"
-									variant="flat"
-								>
-									Open
-								</Button>
-								<Button
-									as={Link}
-									href={`/api/domains/${hostedDomain.name}/download`}
-									isDisabled={!hostedDomain.publishedAt}
-									size="sm"
-									variant="flat"
-								>
-									Download
-								</Button>
-								<Button
-									color="secondary"
-									size="sm"
-									variant="flat"
-									onPress={() => openUpload(hostedDomain)}
-								>
-									Upload HTML
-								</Button>
-								<Button
-									color="danger"
-									size="sm"
-									variant="flat"
-									onPress={() => openDelete(hostedDomain)}
-								>
-									Delete
-								</Button>
-							</div>
-						</div>
-					))}
+						);
+					})}
 				</div>
 			)}
 
 			{uploadingDomain && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm" role="presentation" onMouseDown={closeDialog}>
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+					role="presentation"
+					onMouseDown={closeDialog}
+				>
 					<div
 						aria-labelledby="upload-dialog-title"
 						aria-modal="true"
 						id="upload-dialog"
-						className="w-full max-w-xl overflow-hidden rounded-xl border border-default-200 bg-background shadow-2xl"
+						className="surface-card w-full max-w-lg overflow-hidden rounded-2xl"
 						role="dialog"
 						onMouseDown={(event) => event.stopPropagation()}
 					>
-						<div className="border-b border-default-200 px-5 py-4">
-							<p className="text-xs font-medium uppercase tracking-widest text-default-500">
+						<div className="border-b border-black/[0.06] px-5 py-4 dark:border-white/[0.07]">
+							<p className="text-[11px] font-medium uppercase tracking-wider text-default-400">
 								Replace HTML
 							</p>
-							<h3 id="upload-dialog-title" className="truncate text-lg font-semibold">
+							<h3 id="upload-dialog-title" className="mt-0.5 truncate font-mono text-base font-semibold">
 								{uploadingDomain.name}.{siteConfig.publicHost}
 							</h3>
 						</div>
@@ -358,16 +364,19 @@ export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardPro
 								autoFocus
 							/>
 						</div>
-						<div className="flex items-center justify-end gap-2 border-t border-default-200 px-5 py-4">
+						<div className="flex items-center justify-end gap-2 border-t border-black/[0.06] px-5 py-3.5 dark:border-white/[0.07]">
 							<Button
 								ref={uploadCancelRef}
+								size="sm"
 								variant="flat"
+								className="h-9 rounded-lg px-3.5 text-xs font-medium active:scale-[0.96]"
 								onPress={closeDialog}
 							>
 								Cancel
 							</Button>
 							<Button
-								color="secondary"
+								size="sm"
+								className="h-9 rounded-lg bg-primary px-4 text-xs font-medium text-primary-foreground active:scale-[0.96]"
 								isDisabled={fileValue.length === 0}
 								isLoading={uploading}
 								onPress={replaceHtml}
@@ -380,36 +389,52 @@ export function DomainDashboard({ refreshKey, onCreateSite }: DomainDashboardPro
 			)}
 
 			{deletingDomain && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm" role="presentation" onMouseDown={closeDialog}>
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+					role="presentation"
+					onMouseDown={closeDialog}
+				>
 					<div
 						aria-labelledby="delete-dialog-title"
 						aria-modal="true"
 						id="delete-dialog"
-						className="w-full max-w-md rounded-xl border border-danger-200 bg-background p-5 shadow-2xl"
+						className="surface-card w-full max-w-md rounded-2xl p-5"
 						role="dialog"
 						onMouseDown={(event) => event.stopPropagation()}
 					>
-						<p className="text-xs font-medium uppercase tracking-widest text-danger">
-							Delete domain
+						<p className="text-[11px] font-medium uppercase tracking-wider text-danger">
+							Delete site
 						</p>
-						<h3 id="delete-dialog-title" className="mt-1 text-lg font-semibold">
+						<h3 id="delete-dialog-title" className="mt-1 truncate font-mono text-base font-semibold">
 							{deletingDomain.name}.{siteConfig.publicHost}
 						</h3>
-						<p className="mt-3 text-sm text-default-500">
-							This removes the domain and deletes its uploaded HTML file.
+						<p className="mt-2 text-pretty text-sm text-default-500">
+							This removes the subdomain and deletes its uploaded HTML file permanently.
 						</p>
 						<div className="mt-5 flex justify-end gap-2">
-							<Button ref={deleteCancelRef} variant="flat" onPress={closeDialog}>
+							<Button
+								ref={deleteCancelRef}
+								size="sm"
+								variant="flat"
+								className="h-9 rounded-lg px-3.5 text-xs font-medium active:scale-[0.96]"
+								onPress={closeDialog}
+							>
 								Cancel
 							</Button>
-							<Button color="danger" isLoading={deleting} onPress={confirmDelete}>
+							<Button
+								color="danger"
+								size="sm"
+								className="h-9 rounded-lg px-4 text-xs font-medium active:scale-[0.96]"
+								isLoading={deleting}
+								onPress={confirmDelete}
+							>
 								Delete
 							</Button>
 						</div>
 					</div>
 				</div>
 			)}
-		</section>
+		</>
 	);
 }
 

@@ -9,9 +9,9 @@ interface DeployLoadingProps {
 
 const steps = [
   { key: "validate", label: "Validating subdomain" },
-  { key: "upload", label: "Uploading to S3" },
-  { key: "save", label: "Saving to database" },
-  { key: "cache", label: "Purging cache" },
+  { key: "upload", label: "Uploading HTML" },
+  { key: "save", label: "Registering route" },
+  { key: "cache", label: "Purging edge cache" },
 ];
 
 export function DeployLoading({ domain }: DeployLoadingProps) {
@@ -21,7 +21,7 @@ export function DeployLoading({ domain }: DeployLoadingProps) {
   React.useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
 
-    steps.forEach((step, index) => {
+    steps.forEach((_, index) => {
       const timer = setTimeout(() => {
         setCurrent(index);
         if (index > 0) {
@@ -40,73 +40,63 @@ export function DeployLoading({ domain }: DeployLoadingProps) {
   );
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-8 py-8">
-      <div className="text-center">
-        <h3 className="mt-1 text-xl font-semibold">Deploying your site...</h3>
-        <p className="mt-1 text-sm text-default-500">
-          This usually takes about 5 seconds.
-        </p>
-      </div>
-
-      <div className="w-full">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-default-100">
-          <motion.div
-            className="h-full rounded-full bg-secondary"
-            initial={{ width: 0 }}
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-          />
+    <div className="flex w-full flex-col gap-5 py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">Deploying site</h3>
+          <p className="mt-0.5 truncate text-xs text-default-500 font-mono">{domain}</p>
         </div>
-        <p className="mt-2 text-right text-xs text-default-400">{progress}%</p>
+        <span className="text-xs font-medium text-default-500 tabular-nums">{progress}%</span>
       </div>
 
-      <div className="w-full space-y-3">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-default-200">
+        <motion.div
+          className="h-full rounded-full bg-secondary"
+          initial={{ width: 0 }}
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+        />
+      </div>
+
+      <div className="space-y-2.5 pt-1">
         {steps.map((step, index) => {
           const isDone = completed.includes(step.key);
           const isActive = index === current && !isDone;
-          const isPending = index > current;
 
           return (
-            <div
-              key={step.key}
-              className="flex items-center gap-3 text-sm"
-            >
-              <div className="flex h-5 w-5 items-center justify-center">
+            <div key={step.key} className="flex items-center gap-3 text-sm">
+              <div className="flex size-4 items-center justify-center">
                 {isDone ? (
                   <svg
-                    className="h-5 w-5 text-success"
+                    className="size-4 text-success"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
-                    strokeWidth={2}
+                    strokeWidth={2.2}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M5 13l4 4L19 7"
-                    />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 ) : isActive ? (
                   <motion.div
-                    className="h-4 w-4 rounded-full border-2 border-secondary border-t-transparent"
+                    className="size-3.5 rounded-full border-2 border-secondary border-t-transparent"
                     animate={{ rotate: 360 }}
                     transition={{
-                      duration: 1,
+                      duration: 0.9,
                       repeat: Infinity,
                       ease: "linear",
                     }}
                   />
                 ) : (
-                  <div className="h-2 w-2 rounded-full bg-default-200" />
+                  <div className="size-1.5 rounded-full bg-default-300" />
                 )}
               </div>
               <span
                 className={
                   isDone
-                    ? "text-success"
+                    ? "text-xs text-default-600"
                     : isActive
-                      ? "text-foreground"
-                      : "text-default-400"
+                      ? "text-xs font-medium text-foreground"
+                      : "text-xs text-default-400"
                 }
               >
                 {step.label}
@@ -114,11 +104,6 @@ export function DeployLoading({ domain }: DeployLoadingProps) {
             </div>
           );
         })}
-      </div>
-
-      <div className="rounded-lg border border-default-200 bg-default-50/60 px-4 py-3 text-center">
-        <p className="text-sm font-medium text-foreground">{domain}</p>
-        <p className="text-xs text-default-500">Getting ready to go live</p>
       </div>
     </div>
   );

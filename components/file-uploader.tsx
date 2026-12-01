@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-
 import Dropzone, {
     type DropzoneProps,
     type FileRejection,
@@ -122,7 +121,6 @@ export function FileUploader(props: FileUploaderProps) {
                 })
             }
         },
-
         [files, maxFiles, multiple, onUpload, setFiles, maxSize]
     )
 
@@ -131,7 +129,7 @@ export function FileUploader(props: FileUploaderProps) {
     const descriptionIds = inlineError ? `${instructionsId} ${errorId}` : instructionsId
 
     return (
-        <div className="relative flex flex-col gap-4 overflow-hidden">
+        <div className="relative flex flex-col gap-3 overflow-hidden">
             <Dropzone
                 onDrop={onDrop}
                 accept={accept}
@@ -153,21 +151,21 @@ export function FileUploader(props: FileUploaderProps) {
                             role: "button",
                         })}
                         className={cn(
-                            "group relative grid w-full cursor-pointer place-items-center rounded-xl border-2 border-dashed border-default-300 bg-default-50/40 px-5 py-2.5 text-center transition-colors hover:border-secondary/60 hover:bg-secondary/10",
+                            "group relative grid w-full cursor-pointer place-items-center rounded-xl border border-dashed border-default-300 bg-default-100/50 px-5 py-7 text-center transition-[border-color,background-color] duration-150 hover:border-secondary/60 hover:bg-secondary/[0.06]",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                             isDragActive && "border-secondary bg-secondary/10",
                             isDisabled && "cursor-not-allowed opacity-60",
-                            selectedFile && "border-success bg-success/5",
+                            selectedFile && "border-success/50 bg-success/[0.06]",
                             className
                         )}
                         {...dropzoneProps}
                     >
                         <input {...getInputProps({ "aria-label": "Upload HTML file" })} />
                         {selectedFile ? (
-                            <div className="flex flex-col items-center justify-center gap-3 sm:px-5 py-6">
-                                <div className="rounded-full border border-dashed border-success/40 p-3">
+                            <div className="flex flex-col items-center justify-center gap-2.5">
+                                <div className="flex size-10 items-center justify-center rounded-full bg-success/15 text-success">
                                     <svg
-                                        className="h-7 w-7 text-success"
+                                        className="size-5"
                                         fill="none"
                                         viewBox="0 0 24 24"
                                         stroke="currentColor"
@@ -176,59 +174,55 @@ export function FileUploader(props: FileUploaderProps) {
                                         <path
                                             strokeLinecap="round"
                                             strokeLinejoin="round"
-                                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                                            d="M5 13l4 4L19 7"
                                         />
                                     </svg>
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="font-medium text-foreground">
+                                <div className="space-y-0.5">
+                                    <p className="text-sm font-medium text-foreground">
                                         {selectedFile.name}
                                     </p>
-                                    <p id={instructionsId} className="text-sm text-default-500">
+                                    <p id={instructionsId} className="text-xs text-default-500 tabular-nums">
                                         {formatBytes(selectedFile.size)} · Click or drop to replace
                                     </p>
                                 </div>
                             </div>
                         ) : isDragActive ? (
-                            <div className="flex flex-col items-center justify-center gap-4 sm:px-5 py-10">
-                                <div className="rounded-full border border-dashed p-3">
-                                    <UploadIcon
-                                        className="h-9 w-9 text-secondary transition-transform"
-                                        aria-hidden="true"
-                                    />
+                            <div className="flex flex-col items-center justify-center gap-2.5">
+                                <div className="flex size-10 items-center justify-center rounded-full bg-secondary/15 text-secondary">
+                                    <UploadIcon className="size-5" aria-hidden="true" />
                                 </div>
-                                <p id={instructionsId} className="font-medium text-default-600">
-                                    {maxFiles > 1 ? "Drop the files here" : "Drop your HTML file here"}
+                                <p id={instructionsId} className="text-sm font-medium text-foreground">
+                                    {maxFiles > 1 ? "Drop files here" : "Drop HTML file here"}
                                 </p>
                             </div>
                         ) : (
-                            <div className="flex flex-col items-center justify-center gap-4 sm:px-5 py-10">
-                                <div className="rounded-full border border-dashed p-3">
+                            <div className="flex flex-col items-center justify-center gap-2.5">
+                                <div className="flex size-10 items-center justify-center rounded-full bg-default-200/70 text-default-500 transition-colors group-hover:bg-secondary/15 group-hover:text-secondary">
                                     <UploadIcon
-                                        className={cn("h-7 w-7 text-default-500", isDisabled && "text-success")}
+                                        className={cn("size-5", isDisabled && "text-success")}
                                         aria-hidden="true"
                                     />
                                 </div>
-                                <div className="space-y-px">
-                                    {isDisabled ?
-                                        <p id={instructionsId} className="font-medium text-default-600">
+                                <div className="space-y-0.5">
+                                    {isDisabled ? (
+                                        <p id={instructionsId} className="text-sm font-medium text-default-600">
                                             {disabledLabel}
                                         </p>
-                                        :
+                                    ) : (
                                         <>
-                                            <p className="font-medium text-default-600">
+                                            <p className="text-sm font-medium text-foreground">
                                                 {maxFiles > 1
-                                                    ? "Drag files here, or click to select files"
-                                                    : "Drop your HTML file here, or click to browse"}
+                                                    ? "Drop files here, or click to browse"
+                                                    : "Drop .html file here, or click to browse"}
                                             </p>
-                                            <p id={instructionsId} className="text-sm text-default-500">
-                                                {maxFiles > 1 ? "You can upload" : "Only one .html or .htm file is supported"}
+                                            <p id={instructionsId} className="text-xs text-default-500">
                                                 {maxFiles > 1
-                                                    ? ` ${maxFiles === Infinity ? "multiple" : maxFiles} files (up to ${formatBytes(maxSize)} each)`
-                                                    : `, up to ${formatBytes(maxSize)}`}
+                                                    ? `Up to ${maxFiles === Infinity ? "multiple" : maxFiles} files (${formatBytes(maxSize)} each)`
+                                                    : `Single .html or .htm file, up to ${formatBytes(maxSize)}`}
                                             </p>
                                         </>
-                                    }
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -237,11 +231,11 @@ export function FileUploader(props: FileUploaderProps) {
             </Dropzone>
 
             {inlineError && (
-                <div id={errorId} className="flex items-center gap-2 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">
-                    <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <div id={errorId} className="flex items-center gap-2 rounded-lg bg-danger-50 px-3 py-2 text-xs text-danger">
+                    <svg className="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    {inlineError}
+                    <span>{inlineError}</span>
                 </div>
             )}
         </div>

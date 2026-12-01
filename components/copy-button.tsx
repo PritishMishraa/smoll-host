@@ -3,6 +3,7 @@
 import { Button } from "@nextui-org/button";
 import * as React from "react";
 import { toast } from "sonner";
+import clsx from "clsx";
 
 interface CopyButtonProps {
 	text: string;
@@ -44,13 +45,23 @@ export function CopyButton({ text, label = "Copy", toastMessage = "Copied to cli
 			size="sm"
 			variant="flat"
 			color={copied ? "success" : "default"}
+			className="h-8 min-w-[4.5rem] rounded-lg px-2.5 text-xs font-medium transition-[transform,background-color,color] active:scale-[0.96]"
 			onPress={copy}
 			startContent={
-				copied ? (
-					<CheckIcon className="h-3.5 w-3.5" />
-				) : (
-					<CopyIcon className="h-3.5 w-3.5" />
-				)
+				<span className="relative flex size-3.5 items-center justify-center">
+					<CopyIcon
+						className={clsx(
+							"absolute size-3.5 transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+							copied ? "scale-[0.25] opacity-0 blur-[4px]" : "scale-100 opacity-100 blur-0"
+						)}
+					/>
+					<CheckIcon
+						className={clsx(
+							"absolute size-3.5 transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+							copied ? "scale-100 opacity-100 blur-0" : "scale-[0.25] opacity-0 blur-[4px]"
+						)}
+					/>
+				</span>
 			}
 		>
 			{copied ? "Copied" : label}

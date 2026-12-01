@@ -1,12 +1,12 @@
 import "@/styles/globals.css";
 import { Metadata, Viewport } from "next";
 import { siteConfig } from "@/config/site";
-import { fontSans } from "@/config/fonts";
+import { fontMono, fontSans } from "@/config/fonts";
 import { Providers } from "./providers";
 import { Navbar } from "@/components/navbar";
 import { Link } from "@nextui-org/link";
 import clsx from "clsx";
-import { Toaster as Sonner } from "sonner"
+import { Toaster as Sonner } from "sonner";
 
 export const metadata: Metadata = {
 	title: {
@@ -21,10 +21,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
 	themeColor: [
-		{ media: "(prefers-color-scheme: light)", color: "white" },
-		{ media: "(prefers-color-scheme: dark)", color: "black" },
+		{ media: "(prefers-color-scheme: light)", color: "#fafafa" },
+		{ media: "(prefers-color-scheme: dark)", color: "#09090b" },
 	],
-}
+};
 
 export default function RootLayout({
 	children,
@@ -36,24 +36,39 @@ export default function RootLayout({
 			<head />
 			<body
 				className={clsx(
-					"min-h-screen bg-background font-sans antialiased",
-					fontSans.variable
+					"min-h-dvh bg-background font-sans text-foreground antialiased",
+					fontSans.variable,
+					fontMono.variable
 				)}
 			>
 				<Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>
-					<div className="app-background relative flex min-h-screen flex-col overflow-hidden">
+					<div className="app-background flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
 						<Navbar />
-						<main className="container relative z-10 mx-auto max-w-7xl flex-grow px-6 pt-16">
+						<main className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-4 py-4 sm:px-6 lg:py-5">
 							{children}
 						</main>
-						<footer className="relative z-10 flex w-full items-center justify-center py-3">
+						<footer className="relative z-10 flex shrink-0 items-center justify-center gap-4 px-4 py-2.5 text-xs text-default-400">
 							<Link
 								isExternal
-								className="text-sm text-default-500"
-								href={siteConfig.links.github}
-								title="smoll.host source on GitHub"
+								className="text-xs text-default-400 transition-colors hover:text-foreground"
+								href={siteConfig.links.docs}
 							>
-								smoll.host on GitHub
+								Docs
+							</Link>
+							<span aria-hidden="true" className="text-default-300">·</span>
+							<Link
+								isExternal
+								className="text-xs text-default-400 transition-colors hover:text-foreground"
+								href="/openapi.json"
+							>
+								API Contract
+							</Link>
+							<span aria-hidden="true" className="text-default-300">·</span>
+							<Link
+								className="text-xs text-default-400 transition-colors hover:text-foreground"
+								href="/about"
+							>
+								About
 							</Link>
 						</footer>
 					</div>

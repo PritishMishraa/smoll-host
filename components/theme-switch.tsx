@@ -4,7 +4,7 @@ import { FC } from "react";
 import { VisuallyHidden } from "@react-aria/visually-hidden";
 import { SwitchProps, useSwitch } from "@nextui-org/switch";
 import { useTheme } from "next-themes";
-import {useIsSSR} from "@react-aria/ssr";
+import { useIsSSR } from "@react-aria/ssr";
 import clsx from "clsx";
 
 import { SunFilledIcon, MoonFilledIcon } from "@/components/icons";
@@ -19,7 +19,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({
 	classNames,
 }) => {
 	const { theme, setTheme } = useTheme();
-  const isSSR = useIsSSR();
+	const isSSR = useIsSSR();
 
 	const onChange = () => {
 		theme === "light" ? setTheme("dark") : setTheme("light");
@@ -34,7 +34,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({
 		getWrapperProps,
 	} = useSwitch({
 		isSelected: theme === "light" || isSSR,
-    "aria-label": `Switch to ${theme === "light" || isSSR ? "dark" : "light"} mode`,
+		"aria-label": `Switch to ${theme === "light" || isSSR ? "dark" : "light"} mode`,
 		onChange,
 	});
 
@@ -42,7 +42,7 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({
 		<Component
 			{...getBaseProps({
 				className: clsx(
-					"px-px transition-opacity hover:opacity-80 cursor-pointer",
+					"flex size-10 cursor-pointer items-center justify-center rounded-lg text-default-500 transition-[color,background-color,transform] hover:bg-default-100 hover:text-foreground active:scale-[0.96]",
 					className,
 					classNames?.base
 				),
@@ -55,22 +55,12 @@ export const ThemeSwitch: FC<ThemeSwitchProps> = ({
 				{...getWrapperProps()}
 				className={slots.wrapper({
 					class: clsx(
-						[
-							"w-auto h-auto",
-							"bg-transparent",
-							"rounded-lg",
-							"flex items-center justify-center",
-							"group-data-[selected=true]:bg-transparent",
-							"!text-default-500",
-							"pt-px",
-							"px-0",
-							"mx-0",
-						],
+						"flex h-auto w-auto items-center justify-center bg-transparent px-0 mx-0 group-data-[selected=true]:bg-transparent !text-current",
 						classNames?.wrapper
 					),
 				})}
 			>
-			 {!isSelected || isSSR ? <SunFilledIcon size={22} /> : <MoonFilledIcon size={22} />}
+				{!isSelected || isSSR ? <SunFilledIcon size={18} /> : <MoonFilledIcon size={18} />}
 			</div>
 		</Component>
 	);

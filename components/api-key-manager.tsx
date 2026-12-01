@@ -19,9 +19,10 @@ interface ManagedApiKey {
 
 interface ApiKeyManagerProps {
 	className?: string;
+	embedded?: boolean;
 }
 
-export function ApiKeyManager({ className }: ApiKeyManagerProps) {
+export function ApiKeyManager({ className, embedded = false }: ApiKeyManagerProps) {
 	const { data: session } = authClient.useSession();
 	const [keys, setKeys] = React.useState<ManagedApiKey[]>([]);
 	const [name, setName] = React.useState("CLI");
@@ -122,92 +123,106 @@ export function ApiKeyManager({ className }: ApiKeyManagerProps) {
 		return null;
 	}
 
-	return (
-		<section className={clsx("mt-10 w-full", className)} aria-labelledby="api-key-heading">
-			<div className="mb-4">
-				<p className="text-xs font-medium uppercase tracking-widest text-default-500">
-					Agent access
-				</p>
-				<h2 id="api-key-heading" className="text-xl font-semibold text-foreground">
-					CLI API keys
-				</h2>
-				<p className="mt-1 text-sm text-default-500">
-					Keys can publish, list, download, and delete only your sites. They expire after 90 days.
-				</p>
+	const content = (
+		<>
+			<div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+				<Input
+					label={embedded ? undefined : "Key name"}
+					aria-label="Key name"
+					labelPlacement="outside"
+					value={name}
+					onValueChange={setName}
+					placeholder="e.g. Claude Code, CI"
+					maxLength={32}
+					variant="bordered"
+					classNames={{
+						inputWrapper: "h-9 rounded-xl border-default-200 bg-default-50/50 shadow-none",
+						input: "text-sm",
+					}}
+				/>
+				<Button
+					className="h-9 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground active:scale-[0.96] sm:shrink-0"
+					isLoading={loading}
+					onPress={createKey}
+				>
+					Create key
+				</Button>
 			</div>
 
-			<div className="rounded-xl border border-default-200 bg-default-50/40 p-4">
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-					<Input
-						label="Key name"
-						labelPlacement="outside"
-						value={name}
-						onValueChange={setName}
-						placeholder="Docs agent"
-						maxLength={32}
-					/>
-					<Button
-						className="sm:shrink-0"
-						color="secondary"
-						isLoading={loading}
-						onPress={createKey}
-					>
-						Create API key
-					</Button>
+			{createdKey && (
+				<div className="mt-3.5 rounded-xl border border-warning-300 bg-warning-50 p-3">
+					<p className="text-xs font-medium text-warning-700">
+						Copy this key now — it won&apos;t be shown again.
+					</p>
+					<div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+						<code className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-background px-2.5 py-1.5 font-mono text-xs">
+							{createdKey}
+						</code>
+						<Button
+							size="sm"
+							variant="flat"
+							className="h-8 rounded-lg px-3 text-xs font-medium active:scale-[0.96]"
+							onPress={copyCreatedKey}
+						>
+							Copy
+						</Button>
+					</div>
+					<code className="mt-2 block overflow-x-auto font-mono text-[11px] text-default-600">
+						export SMOLL_HOST_TOKEN=&quot;{createdKey}&quot;
+					</code>
 				</div>
+			)}
 
-				{createdKey && (
-					<div className="mt-4 rounded-lg border border-warning-300 bg-warning-50 p-3">
-						<p className="text-sm font-medium text-warning-700">
-							Copy this key now. It will not be shown again.
+			<div className="mt-4 space-y-2">
+				{keys.length === 0 ? (
+					<div className="rounded-xl border border-dashed border-default-200 px-4 py-8 text-center">
+						<p className="text-xs text-default-500">
+							No API keys yet. Create one to publish from the CLI or an AI agent.
 						</p>
-						<div className="mt-2 flex flex-col gap-2 sm:flex-row">
-							<code className="min-w-0 flex-1 overflow-x-auto rounded-md bg-background px-3 py-2 text-xs">
-								{createdKey}
-							</code>
-							<Button size="sm" variant="flat" onPress={copyCreatedKey}>
-								Copy
+					</div>
+				) : (
+					keys.map((key) => (
+						<div
+							key={key.id}
+							className="surface-subtle flex flex-col gap-2.5 rounded-xl px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+						>
+							<div className="min-w-0">
+								<p className="truncate text-sm font-medium text-foreground">
+									{key.name ?? "Unnamed key"}
+								</p>
+								<p className="mt-0.5 text-xs text-default-400 tabular-nums">
+									<code className="font-mono text-default-500">{key.start ?? "smoll_…"}</code>
+									{" · "}
+									Created {formatDate(key.createdAt)}
+									{" · "}
+									Expires {key.expiresAt ? formatDate(key.expiresAt) : "never"}
+								</p>
+							</div>
+							<Button
+								className="h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium active:scale-[0.96]"
+								color="danger"
+								isLoading={revokingId === key.id}
+								size="sm"
+								variant="light"
+								onPress={() => revokeKey(key.id)}
+							>
+								Revoke
 							</Button>
 						</div>
-						<code className="mt-2 block overflow-x-auto text-xs text-default-600">
-							export SMOLL_HOST_TOKEN=&quot;{createdKey}&quot;
-						</code>
-					</div>
+					))
 				)}
+			</div>
+		</>
+	);
 
-				<div className="mt-5 space-y-2">
-					{keys.length === 0 ? (
-						<p className="text-sm text-default-500">No API keys yet.</p>
-					) : (
-						keys.map((key) => (
-							<div
-								key={key.id}
-								className="flex flex-col gap-3 rounded-lg border border-default-200 bg-background p-3 sm:flex-row sm:items-center sm:justify-between"
-							>
-								<div className="min-w-0">
-									<p className="truncate text-sm font-medium">{key.name ?? "Unnamed key"}</p>
-									<p className="mt-1 text-xs text-default-500">
-										<code>{key.start ?? "smoll_…"}</code>
-										{" · "}
-										Created {formatDate(key.createdAt)}
-										{" · "}
-										Expires {key.expiresAt ? formatDate(key.expiresAt) : "never"}
-									</p>
-								</div>
-								<Button
-									className="shrink-0"
-									color="danger"
-									isLoading={revokingId === key.id}
-									size="sm"
-									variant="flat"
-									onPress={() => revokeKey(key.id)}
-								>
-									Revoke
-								</Button>
-							</div>
-						))
-					)}
-				</div>
+	if (embedded) {
+		return <div className={clsx("w-full", className)}>{content}</div>;
+	}
+
+	return (
+		<section className={clsx("w-full", className)} aria-labelledby="api-key-heading">
+			<div className="surface-card rounded-2xl p-4">
+				{content}
 			</div>
 		</section>
 	);
